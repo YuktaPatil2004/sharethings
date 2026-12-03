@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Listings — ShareThings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f3c7ea22f99344d3===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#296C2A',
+        'warning': '#974818',
+        'light-primary': '#5D1034',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7A284B',
+        'light-on-primary-container': '#FF94BA',
+        'light-secondary': '#974818',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FC9761',
+        'light-on-secondary-container': '#742E00',
+        'light-tertiary': '#003908',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#095213',
+        'light-on-tertiary-container': '#7FC578',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FCF8FA',
+        'light-on-background': '#1C1B1D',
+        'light-surface': '#FCF8FA',
+        'light-surface-dim': '#DCD9DB',
+        'light-surface-bright': '#FCF8FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F2F4',
+        'light-surface-container': '#F1EDEF',
+        'light-surface-container-high': '#EBE7E9',
+        'light-surface-container-highest': '#E5E1E3',
+        'light-on-surface': '#1C1B1D',
+        'light-surface-variant': '#F5DCE2',
+        'light-on-surface-variant': '#534247',
+        'light-outline': '#867277',
+        'light-outline-variant': '#D8C1C6',
+        'light-inverse-surface': '#313032',
+        'light-inverse-on-surface': '#F4F0F2',
+        'light-inverse-primary': '#FFB0CA',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB0CA',
+        'dark-on-primary': '#5E1035',
+        'dark-primary-container': '#7A284B',
+        'dark-on-primary-container': '#FF94BA',
+        'dark-secondary': '#FFB692',
+        'dark-on-secondary': '#552000',
+        'dark-secondary-container': '#793101',
+        'dark-on-secondary-container': '#FF9C69',
+        'dark-tertiary': '#91D888',
+        'dark-on-tertiary': '#003908',
+        'dark-tertiary-container': '#095213',
+        'dark-on-tertiary-container': '#7FC578',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131315',
+        'dark-on-background': '#E5E1E3',
+        'dark-surface': '#131315',
+        'dark-surface-dim': '#131315',
+        'dark-surface-bright': '#3A393A',
+        'dark-surface-container-lowest': '#0E0E0F',
+        'dark-surface-container-low': '#1C1B1D',
+        'dark-surface-container': '#201F21',
+        'dark-surface-container-high': '#2A2A2B',
+        'dark-surface-container-highest': '#353436',
+        'dark-on-surface': '#E5E1E3',
+        'dark-surface-variant': '#534247',
+        'dark-on-surface-variant': '#D8C1C6',
+        'dark-outline': '#A18B91',
+        'dark-outline-variant': '#534247',
+        'dark-inverse-surface': '#E5E1E3',
+        'dark-inverse-on-surface': '#313032',
+        'dark-inverse-primary': '#984063',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Spline Sans"', 'sans-serif'],
+        'headline': ['"Spline Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Sticky App Shell Header (Verbatim Parity) -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant/40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-8">
+          <a href="../marketplace-browse/MarketplaceBrowse.html" class="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-full">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">handshake</span>
+            </span>
+            <span class="font-headline text-headline-sm text-light-on-surface tracking-tight" data-design-text-token="headline-sm">ShareThings</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1">
+            <a href="../marketplace-browse/MarketplaceBrowse.html" class="rounded-full px-4 py-1.5 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change" data-design-text-token="label-lg">Browse</a>
+            <a href="../my-rentals/MyRentals.html" class="rounded-full px-4 py-1.5 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change" data-design-text-token="label-lg">My rentals</a>
+            <a href="MyListings.html" aria-current="page" class="rounded-full bg-light-surface-variant px-4 py-1.5 font-label text-label-lg text-light-primary" data-design-text-token="label-lg">My listings</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <a href="../create-listing/CreateListing.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="hidden sm:inline-flex items-center justify-center gap-1.5 rounded-full bg-light-surface-container-low px-4 py-2 text-light-primary transition-colors duration-state-change ease-state-change hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle_outline</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">List an item</span>
+          </a>
+
+          <a href="../auth-signin/AuthSignin.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center rounded-full bg-light-primary px-5 py-2 text-light-on-primary shadow-sm transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sign in</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-8">
+      <!-- Page Header + Earnings Summary -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface" data-design-text-token="display-lg">My listings &amp; requests</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Review incoming borrower requests, manage availability, and track lender payouts.</p>
+        </div>
+        <a href="../create-listing/CreateListing.html" class="inline-flex items-center gap-2 rounded-full bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors self-start sm:self-auto">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">New listing</span>
+        </a>
+      </div>
+
+      <!-- Payout Metrics Row -->
+      <section aria-label="Lender earnings summary" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="rounded-lg bg-light-surface-container-lowest p-5 shadow-[0_2px_12px_rgba(28,27,29,0.05)] flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Eligible for payout</span>
+          <span class="font-mono text-headline-md text-light-primary tabular-nums" data-design-text-token="headline-md">$148.00</span>
+        </div>
+        <div class="rounded-lg bg-light-surface-container-lowest p-5 shadow-[0_2px_12px_rgba(28,27,29,0.05)] flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Pending settlement</span>
+          <span class="font-mono text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">$36.00</span>
+        </div>
+        <div class="rounded-lg bg-light-surface-container-lowest p-5 shadow-[0_2px_12px_rgba(28,27,29,0.05)] flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Completed rentals</span>
+          <span class="font-mono text-headline-md text-light-tertiary tabular-nums" data-design-text-token="headline-md">14</span>
+        </div>
+      </section>
+
+      <!-- Pending Request Inbox -->
+      <section class="flex flex-col gap-4">
+        <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Incoming rental requests</h2>
+        <article id="req-card-1" class="rounded-lg bg-light-surface-container-lowest p-5 shadow-[0_2px_12px_rgba(28,27,29,0.05)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <span id="req-1-status" class="rounded-full bg-light-secondary-container/30 px-3 py-0.5 font-label text-label-sm text-light-secondary">Pending decision</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">REQ-8492</span>
+            </div>
+            <h3 class="font-title text-title-lg text-light-on-surface">DeWalt 20V Drill Kit · Dec 10 – Dec 12 (2 days)</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant">Requested by Alex T. · Verified neighbour (5.0 rating) · $36.00 payout</p>
+          </div>
+          <div id="req-1-actions" class="flex items-center gap-3">
+            <button id="accept-req-btn" type="button" class="rounded-full bg-light-primary px-5 py-2.5 font-label text-label-md text-light-on-primary hover:bg-light-primary-container transition-colors">Accept request</button>
+            <button id="decline-req-btn" type="button" class="rounded-full bg-light-surface-container px-4 py-2.5 font-label text-label-md text-light-on-surface hover:bg-light-surface-container-high transition-colors">Decline</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Published Listings -->
+      <section class="flex flex-col gap-4">
+        <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Your listings (2)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <article class="rounded-lg bg-light-surface-container-lowest p-4 shadow-[0_2px_12px_rgba(28,27,29,0.05)] flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAa54FIN_cdceQ26XwZsIv26g6hfd4c9VfGLq6u_XEGqsPAKubU11lRkof1iH0U463vxXpLaBhzaumtgjnV5IrEfQeXCfPNEODITsXCT4uQCV51HtMAiWwLFrXT_Yqh_E_sgfJq2u_LEiqvVh707_57Vfsmg8tXD7a1chvm06ridCGbUbM2y_Cko1gUyNw0apK0qINnpghNE78POGE_b6VXcD2GK-VwGc0V8qGhhClGPJAeVWO26SFswuhvRA" alt="DeWalt 20V Drill Kit" class="w-20 h-16 rounded-md object-cover bg-light-surface-container-low shrink-0" data-stitch-original-src="8f0f1d1e38a26d06===../../images/item_cordless_drill.jpg">
+              <div class="flex flex-col gap-0.5">
+                <span id="lst-1-status" class="self-start rounded-full bg-light-tertiary-container/15 px-2.5 py-0.5 font-label text-label-sm text-light-tertiary">Active</span>
+                <h3 class="font-title text-title-md text-light-on-surface">DeWalt 20V Drill Kit</h3>
+                <p class="font-mono text-mono-sm text-light-primary tabular-nums">$18/day · Ballard</p>
+              </div>
+            </div>
+            <button id="toggle-lst-1" type="button" class="rounded-full bg-light-surface-container px-4 py-2 font-label text-label-md text-light-on-surface hover:bg-light-surface-container-high transition-colors">Pause</button>
+          </article>
+
+          <article class="rounded-lg bg-light-surface-container-lowest p-4 shadow-[0_2px_12px_rgba(28,27,29,0.05)] flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDcYUWJHOd84IbCJIJeT_UgSWfhJtUPLhySQI21iqU1dCFayZHEYSNI9h7fR8_d-oSqS_wTG3kqKYCVlPyVZkZzJgpW6XhKPKPHuNFctj7Df2lhgeATlgd7geSxdkmnuezl0wLJ9bRxjG0eQgxKZjf_055Z_h8sePn0hxxeXhqcfYi_TLqJWI-PLzfFsw_GRTzIr5dg2ruaWdUdZdnvz7Mw6H4EZ1UnDmjj98COUL0HFMft2qv2my1uxGgpXAI" alt="6ft Folding Tables (2x)" class="w-20 h-16 rounded-md object-cover bg-light-surface-container-low shrink-0" data-stitch-original-src="3f97d6dfa7a2ae0f===../../images/item_folding_tables.jpg">
+              <div class="flex flex-col gap-0.5">
+                <span id="lst-2-status" class="self-start rounded-full bg-light-tertiary-container/15 px-2.5 py-0.5 font-label text-label-sm text-light-tertiary">Active</span>
+                <h3 class="font-title text-title-md text-light-on-surface">6ft Folding Tables (2x)</h3>
+                <p class="font-mono text-mono-sm text-light-primary tabular-nums">$16/day · Ballard</p>
+              </div>
+            </div>
+            <button id="toggle-lst-2" type="button" class="rounded-full bg-light-surface-container px-4 py-2 font-label text-label-md text-light-on-surface hover:bg-light-surface-container-high transition-colors">Pause</button>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer (Verbatim Parity) -->
+    <footer class="mt-12 border-t border-light-outline-variant/40 bg-light-surface-container-low">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">ShareThings</span>
+          <p class="font-body text-body-sm text-light-on-surface-variant text-balance" data-design-text-token="body-sm">Local peer-to-peer rentals · Pilot MVP</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5">
+          <a href="../marketplace-browse/MarketplaceBrowse.html#how-it-works" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-md">How it works</a>
+          <a href="../my-rentals/MyRentals.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-md">Safety &amp; disputes</a>
+          <a href="../marketplace-browse/MarketplaceBrowse.html#policies" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-md">Cancellation policy</a>
+          <a href="../admin-console/AdminConsole.html" class="font-label text-label-md text-light-primary hover:underline" data-design-text-token="label-md">Admin console</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('accept-req-btn').addEventListener('click', () => {
+      const st = document.getElementById('req-1-status');
+      st.textContent = 'Accepted · Awaiting payment';
+      st.className = 'rounded-full bg-light-tertiary-container/15 px-3 py-0.5 font-label text-label-sm text-light-tertiary';
+      document.getElementById('req-1-actions').innerHTML = '<span class="font-label text-label-md text-light-tertiary">Accepted</span>';
+    });
+
+    document.getElementById('decline-req-btn').addEventListener('click', () => {
+      const st = document.getElementById('req-1-status');
+      st.textContent = 'Declined';
+      st.className = 'rounded-full bg-light-surface-container px-3 py-0.5 font-label text-label-sm text-light-on-surface-variant';
+      document.getElementById('req-1-actions').innerHTML = '<span class="font-label text-label-md text-light-on-surface-variant">Declined</span>';
+    });
+
+    function wireToggle(btnId, statusId) {
+      const btn = document.getElementById(btnId);
+      const st = document.getElementById(statusId);
+      btn.addEventListener('click', () => {
+        const paused = st.textContent === 'Paused';
+        st.textContent = paused ? 'Active' : 'Paused';
+        st.className = paused
+          ? 'self-start rounded-full bg-light-tertiary-container/15 px-2.5 py-0.5 font-label text-label-sm text-light-tertiary'
+          : 'self-start rounded-full bg-light-surface-container px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-variant';
+        btn.textContent = paused ? 'Pause' : 'Reactivate';
+      });
+    }
+    wireToggle('toggle-lst-1', 'lst-1-status');
+    wireToggle('toggle-lst-2', 'lst-2-status');
+  </script>
+
+
+</body></html>

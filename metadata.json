@@ -1,0 +1,6 @@
+{
+  "name": "ShareThings",
+  "description": "Community peer-to-peer rental and neighbourhood sharing platform with tracked requests, itemized checkout, handover timelines, and operations moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
