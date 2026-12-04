@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import type { Request, Response, RequestHandler } from 'express';
 import crypto from 'node:crypto';
 import { configureApp, mountVersionedApiAlias } from './server/app.ts';
 import { errorHandler } from './server/middlewares/errorHandler.ts';
@@ -30,8 +31,15 @@ import type { Listing, PaymentRecord, Rental, User } from './server/types.ts';
 import { isCurrencyAmount, isRefundWithinBalance, isRentalReadyForCheckout, resolveExistingCheckout } from './server/utils/paymentRules.ts';
 import { hasAdminPermission } from './server/utils/permissions.ts';
 import { rootRouter } from './server/routes/root.routes.ts';
+import { assertEmailDeliveryConfigured, sendEmail } from './server/integrations/emailProvider.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
+
+function asyncRoute(handler: (req: Request, res: Response) => Promise<void>): RequestHandler {
+  return (req, res, next) => {
+    void handler(req, res).catch(next);
+  };
+}
 
 function isSafeImageUrl(url: string): boolean {
   if (!url) return false;
@@ -130,7 +138,7 @@ async function startServer() {
   // ===========================================================================
   // 2. AUTHENTICATION & ONBOARDING (FR-AUTH-01 .. FR-AUTH-05)
   // ===========================================================================
-  app.post('/api/auth/register', (req, res) => {
+  app.post('/api/auth/register', asyncRoute(async (req, res) => {
     const ipKey = `reg:${req.ip}`;
     const rate = checkRateLimit(ipKey);
     if (!rate.allowed) {
@@ -149,15 +157,16 @@ async function startServer() {
       return;
     }
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId);
-    const isPhone = /^\+?[0-9\-\s()]{7,18}$/.test(cleanId);
-    if (!isEmail && !isPhone) {
-      res.status(400).json({ error: 'Enter a valid email address or phone number.', field: 'emailOrPhone' });
+    if (!isEmail) {
+      res.status(400).json({ error: 'Enter a valid email address. Verification codes are sent by email.', field: 'emailOrPhone' });
       return;
     }
     if (cleanPass.length < 6) {
       res.status(400).json({ error: 'Password must be at least 6 characters.', field: 'password' });
       return;
     }
+
+    assertEmailDeliveryConfigured();
 
     const db = getDb();
     const existing = db.users.find((u) => u.emailOrPhone.toLowerCase() === cleanId);
@@ -189,14 +198,17 @@ async function startServer() {
     saveDb();
 
     const otpResult = issueOtpChallenge(user.id, cleanId);
+    if ('code' in otpResult) {
+      await sendEmail(cleanId, 'Your ShareThings verification code', `Your verification code is ${otpResult.code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`);
+    }
     appendAudit(user.id, user.displayName, 'user_registered', 'user', user.id, 'New member account created in unverified state', null, 'unverified');
 
     res.status(201).json({
       message: 'Account created. Enter the 6-digit verification code to activate rentals.',
       emailOrPhone: cleanId,
-      verificationPreviewCode: 'code' in otpResult ? otpResult.code : undefined,
+      verificationPreviewCode: !env.isProduction && 'code' in otpResult ? otpResult.code : undefined,
     });
-  });
+  }));
 
   app.post('/api/auth/verify-otp', (req, res) => {
     const { emailOrPhone, code } = req.body || {};
@@ -230,7 +242,7 @@ async function startServer() {
     res.json({ token, user: sanitizeUserSelf(user) });
   });
 
-  app.post('/api/auth/resend-otp', (req, res) => {
+  app.post('/api/auth/resend-otp', asyncRoute(async (req, res) => {
     const { emailOrPhone } = req.body || {};
     const cleanId = typeof emailOrPhone === 'string' ? emailOrPhone.trim().toLowerCase() : '';
     const db = getDb();
@@ -239,18 +251,20 @@ async function startServer() {
       res.json({ message: 'If an unverified account exists, a code has been sent.' });
       return;
     }
+    assertEmailDeliveryConfigured();
     const otpResult = issueOtpChallenge(user.id, cleanId);
     if ('error' in otpResult) {
       res.status(429).json({ error: otpResult.error });
       return;
     }
+    await sendEmail(cleanId, 'Your ShareThings verification code', `Your verification code is ${otpResult.code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`);
     res.json({
       message: 'A new 6-digit verification code has been issued.',
-      verificationPreviewCode: otpResult.code,
+      verificationPreviewCode: env.isProduction ? undefined : otpResult.code,
     });
-  });
+  }));
 
-  app.post('/api/auth/login', (req, res) => {
+  app.post('/api/auth/login', asyncRoute(async (req, res) => {
     const { emailOrPhone, password } = req.body || {};
     const cleanId = typeof emailOrPhone === 'string' ? emailOrPhone.trim().toLowerCase() : '';
     const cleanPass = typeof password === 'string' ? password : '';
@@ -279,12 +293,16 @@ async function startServer() {
 
     clearFailedAuthAttempts(rateKey);
     if (!user.verified) {
+      assertEmailDeliveryConfigured();
       const otpResult = issueOtpChallenge(user.id, cleanId);
+      if ('code' in otpResult) {
+        await sendEmail(cleanId, 'Your ShareThings verification code', `Your verification code is ${otpResult.code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`);
+      }
       res.status(403).json({
         error: 'Account verification required before sign-in.',
         requiresVerification: true,
         emailOrPhone: cleanId,
-        verificationPreviewCode: 'code' in otpResult ? otpResult.code : undefined,
+        verificationPreviewCode: !env.isProduction && 'code' in otpResult ? otpResult.code : undefined,
       });
       return;
     }
@@ -292,7 +310,7 @@ async function startServer() {
     const token = signSessionToken(user);
     appendAudit(user.id, user.displayName, 'login_succeeded', 'auth', user.id, 'Authenticated session issued', null, 'active');
     res.json({ token, user: sanitizeUserSelf(user) });
-  });
+  }));
 
   // Non-privileged Pilot Member quick session so reviewers can test seeded Maya Rivera rentals/listings immediately
   app.post('/api/auth/demo-member', (_req, res) => {
@@ -306,15 +324,19 @@ async function startServer() {
     res.json({ token, user: sanitizeUserSelf(maya) });
   });
 
-  app.post('/api/auth/request-reset', (req, res) => {
+  app.post('/api/auth/request-reset', asyncRoute(async (req, res) => {
     const { emailOrPhone } = req.body || {};
-    const cleanId = typeof emailOrPhone === 'string' ? emailOrPhone.trim() : '';
+    const cleanId = typeof emailOrPhone === 'string' ? emailOrPhone.trim().toLowerCase() : '';
     const reset = issuePasswordReset(cleanId);
+    if (reset) {
+      assertEmailDeliveryConfigured();
+      await sendEmail(cleanId, 'Reset your ShareThings password', `Use this password reset token in the ShareThings app: ${reset.token}\n\nIt expires in 15 minutes. If you did not request this, you can ignore this email.`);
+    }
     res.json({
       message: 'If a matching account exists, a password recovery link has been issued.',
-      resetPreviewToken: reset?.token,
+      resetPreviewToken: !env.isProduction ? reset?.token : undefined,
     });
-  });
+  }));
 
   app.post('/api/auth/reset-password', (req, res) => {
     const { token, newPassword } = req.body || {};

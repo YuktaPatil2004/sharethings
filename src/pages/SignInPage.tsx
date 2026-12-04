@@ -300,15 +300,15 @@ export function SignInPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="reg-email" className="font-label text-label-md text-light-on-surface">
-                  Email or phone for verification
+                  Email for verification
                 </label>
                 <input
                   id="reg-email"
-                  type="text"
+                  type="email"
                   required
                   value={emailOrPhone}
                   onChange={(e) => setEmailOrPhone(e.target.value)}
-                  placeholder="arjun@example.in or +91 98450 12345"
+                  placeholder="arjun@example.in"
                   className="rounded-lg border border-light-outline-variant bg-light-surface px-4 py-2.5 font-body text-body-md focus:border-light-primary focus:ring-light-primary"
                 />
               </div>
@@ -396,11 +396,11 @@ export function SignInPage() {
               <h2 className="font-headline text-headline-sm text-light-on-surface">Reset password</h2>
               <form onSubmit={(e) => void handleRequestReset(e)} className="flex flex-col gap-3">
                 <input
-                  type="text"
+                  type="email"
                   required
                   value={emailOrPhone}
                   onChange={(e) => setEmailOrPhone(e.target.value)}
-                  placeholder="Registered email or phone"
+                  placeholder="Registered email"
                   className="rounded-lg border border-light-outline-variant bg-light-surface px-4 py-2.5 font-body text-body-md"
                 />
                 <button

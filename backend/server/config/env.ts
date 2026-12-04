@@ -9,6 +9,8 @@ export interface EnvConfig {
   mongodbUri: string;
   sessionSecret: string;
   paymentWebhookSecret: string;
+  resendApiKey: string;
+  emailFrom: string;
   adminPasscode: string;
   enableDemoAuth: boolean;
   corsOrigins: string[];
@@ -49,6 +51,8 @@ export function loadEnv(): EnvConfig {
     mongodbUri,
     sessionSecret: sessionSecret || fallbackSessionSecret,
     paymentWebhookSecret: paymentWebhookSecret || fallbackWebhookSecret,
+    resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+    emailFrom: (process.env.EMAIL_FROM || '').trim(),
     adminPasscode: (process.env.ADMIN_PASSCODE || '').trim(),
     enableDemoAuth,
     corsOrigins,

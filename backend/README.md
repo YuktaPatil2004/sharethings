@@ -27,7 +27,7 @@ The repository's root `render.yaml` generates `SESSION_SECRET` for Blueprint-man
 
 The active API handlers still use the JSON store in `server/store.ts`. That store is suitable only for a single-instance pilot and requires a Render persistent disk to retain data across deployments; attach a disk and set `DATA_DIR` to its mount path (for example `/var/data`). MongoDB models, repositories, and `connectDatabase()` exist in `server/`, but the active server does not call the connector and its handlers do not use those repositories. Setting `MONGODB_URI` alone does not make this service use Atlas. Complete and verify the handler migration before relying on Atlas for application data.
 
-The current messaging integration does not send real email or SMS, and the payment integration is a pilot simulation rather than a live payment gateway. Do not process real customer payments or rely on OTP delivery until those providers are integrated.
+Verification codes and password-reset tokens are sent through Resend when `RESEND_API_KEY` and `EMAIL_FROM` are configured. In production both are required. Create a Resend API key, verify your sending domain with Resend, then add both variables under the Render service's **Environment** settings. Set `EMAIL_FROM` to an address on that verified domain, such as `ShareThings <no-reply@your-domain.example>`, and redeploy. In development without those settings, the preview fields remain available. The payment integration is still a pilot simulation rather than a live payment gateway.
 
 ## Checks
 
