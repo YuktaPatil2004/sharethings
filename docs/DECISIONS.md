@@ -14,11 +14,11 @@
 - **Impact:** Clean separation between frontend (`src/`) and backend (`server/`), shared TypeScript checking via `npm run lint`.
 - **Date:** 2026-12-04
 
-## DEC-003 — MongoDB Primary Persistence with Mongoose & Repository Abstraction
-- **Decision:** Use MongoDB + Mongoose as the primary database layer (seeded idempotently from initial pilot fixtures when empty) behind dedicated repository modules.
-- **Why:** Both the PRD (MERN stack constraint) and Architecture diagram specify MongoDB, and a local MongoDB instance is running. Repositories isolate Mongoose queries from business logic so services can be unit-tested with in-memory/mocked repositories.
+## DEC-003 — MongoDB Target Persistence with Mongoose & Repository Abstraction
+- **Decision:** The target runtime uses MongoDB + Mongoose behind dedicated repository modules. This decision describes the target; the current running API still uses `server/store.ts` and the JSON file store.
+- **Why:** The PRD (MERN stack constraint) and Architecture diagram specify MongoDB. Repositories isolate Mongoose queries from business logic so services can be unit-tested with in-memory/mocked repositories.
 - **Alternatives considered:** Continuing with `data/sharethings-db.json` (lacks concurrency safety, indexes, horizontal scalability, and contradicts PRD MERN stack).
-- **Impact:** Added `mongoose` dependency; replaced in-memory Maps (`revokedTokens`, `otpChallenges`, `resetChallenges`, `authAttempts`) with MongoDB TTL-indexed collections.
+- **Impact:** Mongoose models and some repositories/services exist as an unwired migration scaffold. MongoDB is not yet the primary runtime, and replacing the JSON store remains pending until endpoint parity and data migration are verified.
 - **Date:** 2026-12-04
 
 ## DEC-004 — Backward-Compatible Standardized Error Payload
@@ -46,5 +46,19 @@
 - **Decision:** Avoid TypeScript `enum` declarations and constructor parameter properties in `server/` and `server.ts`, using union types and `import type`.
 - **Why:** `package.json` defines `"start": "node server.ts"`, which uses Node 24's built-in type-stripping loader.
 - **Alternatives considered:** Compiling backend via `tsc` to `dist/` (would alter `package.json` start workflow).
-- **Impact:** Backend runs directly under both `tsx server.ts` and `node server.ts`.
+- **Impact:** The dev and production scripts run the backend directly with `node server.ts`, without a TypeScript runtime package.
+- **Date:** 2026-12-04
+
+## DEC-008 — Versioned API Alias
+- **Decision:** Rewrite `/api/v1/*` requests to the existing `/api/*` handlers in the Express bootstrap.
+- **Why:** The frontend uses `/api/*`; duplicating every route would risk response and authorization drift.
+- **Alternatives considered:** Duplicate route declarations or update all frontend calls.
+- **Impact:** Both prefixes currently share handler behavior and are covered by an HTTP integration test.
+- **Date:** 2026-12-04
+
+## DEC-009 — Fail Closed for Production Payments
+- **Decision:** Keep the simulated checkout available outside production, but return `503` for production checkout until a real payment gateway is configured.
+- **Why:** The pilot simulator cannot confirm external funds capture and must not issue production receipts or payouts as if it had.
+- **Alternatives considered:** Treating simulator success as capture (unsafe) or removing the local demo checkout entirely.
+- **Impact:** Production financial flows require provider integration and credentials before launch.
 - **Date:** 2026-12-04

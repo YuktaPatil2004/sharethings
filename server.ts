@@ -3,6 +3,9 @@ import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
+import { configureApp, mountVersionedApiAlias } from './server/app.ts';
+import { errorHandler } from './server/middlewares/errorHandler.ts';
+import { env } from './server/config/env.ts';
 import { getDb, saveDb, toPublicUser, appendAudit } from './server/store.ts';
 import {
   hashPassword,
@@ -19,12 +22,15 @@ import {
   optionalAuth,
   requireAuth,
   requireAdminRole,
+  requirePermission,
   isAdminConfigured,
   verifyAdminPasscode,
   type AuthedRequest,
 } from './server/auth.ts';
 import { startBackgroundScheduler, runDueAndOverdueChecks } from './server/scheduler.ts';
-import type { Listing, Rental, User } from './server/types.ts';
+import type { Listing, PaymentRecord, Rental, User } from './server/types.ts';
+import { isCurrencyAmount, isRefundWithinBalance, isRentalReadyForCheckout, resolveExistingCheckout } from './server/utils/paymentRules.ts';
+import { hasAdminPermission } from './server/utils/permissions.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -95,17 +101,8 @@ function sanitizeUserSelf(user: User) {
 }
 
 async function startServer() {
-  const app = express();
-  app.set('trust proxy', 1);
-  app.use(express.json({ limit: '2mb' }));
-
-  // Correlation ID & basic security headers (no wildcard CORS)
-  app.use((req, res, next) => {
-    const reqId = req.headers['x-request-id'] || crypto.randomBytes(6).toString('hex');
-    res.setHeader('X-Request-Id', String(reqId));
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    next();
-  });
+  const app = configureApp(express());
+  mountVersionedApiAlias(app);
 
   // Boot DB & scheduler
   getDb();
@@ -1268,9 +1265,26 @@ async function startServer() {
     }
 
     const cleanKey = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey.trim() : `pay-${rental.id}`;
-    const duplicate = db.payments.find((p) => p.idempotencyKey === cleanKey && p.status === 'succeeded');
-    if (duplicate) {
-      res.json({ rental, payment: duplicate, deduplicated: true });
+    const existingCheckout = resolveExistingCheckout(
+      db.payments as PaymentRecord[],
+      rental.id,
+      user.id,
+      cleanKey
+    );
+    if (existingCheckout.kind === 'conflict') {
+      res.status(409).json({ error: 'Idempotency key cannot be reused for a different checkout.' });
+      return;
+    }
+    if (existingCheckout.kind === 'replay') {
+      res.json({ rental, payment: existingCheckout.payment, deduplicated: true });
+      return;
+    }
+    if (!isRentalReadyForCheckout(rental)) {
+      res.status(409).json({ error: 'Rental is not ready for payment.' });
+      return;
+    }
+    if (env.isProduction) {
+      res.status(503).json({ error: 'Payment provider is not configured for production checkout.' });
       return;
     }
 
@@ -1639,7 +1653,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/admin/listings/:id/moderate', requireAdminRole, (req: AuthedRequest, res) => {
+  app.post('/api/admin/listings/:id/moderate', requirePermission('moderateListings'), (req: AuthedRequest, res) => {
     const db = getDb();
     const actor = req.authUser!;
     const listing = db.listings.find((l) => l.id === req.params.id);
@@ -1684,7 +1698,7 @@ async function startServer() {
     res.json({ listing });
   });
 
-  app.post('/api/admin/cases/:id/resolve', requireAdminRole, (req: AuthedRequest, res) => {
+  app.post('/api/admin/cases/:id/resolve', requirePermission('resolveCases'), (req: AuthedRequest, res) => {
     const db = getDb();
     const actor = req.authUser!;
     const supportCase = db.cases.find((c) => c.id === req.params.id);
@@ -1696,22 +1710,44 @@ async function startServer() {
     const { resolutionNote, refundAmount } = req.body || {};
     const cleanNote = typeof resolutionNote === 'string' && resolutionNote.trim() ? resolutionNote.trim() : 'Resolved by Operations';
     const refund = Number(refundAmount || 0);
+    if (!isCurrencyAmount(refund)) {
+      res.status(400).json({ error: 'Refund amount must be a non-negative amount with at most two decimal places.' });
+      return;
+    }
+    if (refund > 0 && !hasAdminPermission(actor.role, 'issueRefunds')) {
+      res.status(403).json({ error: 'Only finance operators or administrators can issue refunds.' });
+      return;
+    }
+    const linkedRental = supportCase.rentalId
+      ? db.rentals.find((r) => r.id === supportCase.rentalId)
+      : undefined;
+    const linkedPayment = linkedRental
+      ? db.payments.find((p) => p.rentalId === linkedRental.id && ['succeeded', 'partially_refunded'].includes(p.status))
+      : undefined;
+    if (refund > 0 && (!linkedPayment || !linkedRental)) {
+      res.status(409).json({ error: 'A captured payment is required before issuing a refund.' });
+      return;
+    }
+    if (refund > 0 && linkedPayment && !isRefundWithinBalance(linkedPayment.amount, linkedPayment.refundAmount, refund)) {
+      res.status(400).json({ error: 'Refund amount exceeds the remaining refundable balance.' });
+      return;
+    }
     const prior = supportCase.status;
 
     supportCase.status = 'resolved';
     supportCase.resolutionNote = cleanNote;
-    supportCase.refundIssued = Number.isFinite(refund) && refund > 0 ? Math.round(refund * 100) / 100 : 0;
+    supportCase.refundIssued = Math.round(refund * 100) / 100;
     supportCase.updatedAt = new Date().toISOString();
 
     if (supportCase.rentalId) {
       const rental = db.rentals.find((r) => r.id === supportCase.rentalId);
       if (rental) {
         rental.status = 'completed';
-        rental.refundAmount = supportCase.refundIssued;
+        rental.refundAmount = Math.min(rental.totalDue, rental.refundAmount + supportCase.refundIssued);
         rental.updatedAt = new Date().toISOString();
-        const payment = db.payments.find((p) => p.rentalId === rental.id && p.status === 'succeeded');
+        const payment = db.payments.find((p) => p.rentalId === rental.id && ['succeeded', 'partially_refunded'].includes(p.status));
         if (payment && supportCase.refundIssued > 0) {
-          payment.refundAmount = Math.min(payment.amount, supportCase.refundIssued);
+          payment.refundAmount = Math.min(payment.amount, payment.refundAmount + supportCase.refundIssued);
           payment.refundReason = cleanNote;
           payment.status = payment.refundAmount >= payment.amount ? 'refunded' : 'partially_refunded';
         }
@@ -1745,7 +1781,7 @@ async function startServer() {
     res.json({ supportCase });
   });
 
-  app.post('/api/admin/users/:id/status', requireAdminRole, (req: AuthedRequest, res) => {
+  app.post('/api/admin/users/:id/status', requirePermission('manageUsers'), (req: AuthedRequest, res) => {
     const db = getDb();
     const actor = req.authUser!;
     const target = db.users.find((u) => u.id === req.params.id && u.role === 'member');
@@ -1780,6 +1816,38 @@ async function startServer() {
     const actor = req.authUser!;
     const { commissionRate, categoryId, categoryActive, city } = req.body || {};
 
+    const changesCity = city !== undefined;
+    const changesCommission = commissionRate !== undefined;
+    const changesCategory = categoryId !== undefined || categoryActive !== undefined;
+    if (!changesCity && !changesCommission && !changesCategory) {
+      res.status(400).json({ error: 'Provide at least one supported configuration change.' });
+      return;
+    }
+    if ((changesCity || changesCategory) && !hasAdminPermission(actor.role, 'manageConfig')) {
+      res.status(403).json({ error: 'Only administrators can change the city or categories.' });
+      return;
+    }
+    if (changesCommission && !hasAdminPermission(actor.role, 'manageCommission')) {
+      res.status(403).json({ error: 'Only finance operators or administrators can change commission.' });
+      return;
+    }
+    if (changesCity && (typeof city !== 'string' || city.trim().length < 2 || city.trim().length > 80)) {
+      res.status(400).json({ error: 'City must be between 2 and 80 characters.' });
+      return;
+    }
+    if (changesCommission && (typeof commissionRate !== 'number' || commissionRate < 0 || commissionRate > 0.3)) {
+      res.status(400).json({ error: 'Commission rate must be between 0 and 0.3.' });
+      return;
+    }
+    if (changesCategory && (typeof categoryId !== 'string' || typeof categoryActive !== 'boolean')) {
+      res.status(400).json({ error: 'Provide a category ID and active state together.' });
+      return;
+    }
+    if (changesCategory && !db.categories.some((category) => category.id === categoryId)) {
+      res.status(404).json({ error: 'Category not found.' });
+      return;
+    }
+
     if (typeof city === 'string' && city.trim().length >= 2 && city.trim() !== db.config.city) {
       const priorCity = db.config.city;
       db.config.city = city.trim();
@@ -1806,7 +1874,7 @@ async function startServer() {
     res.json({ config: { city: db.config.city, currency: db.config.currency, commissionRate: db.config.commissionRate, commissionRuleVersion: db.config.commissionRuleVersion }, categories: db.categories });
   });
 
-  app.get('/api/admin/ledger/export', requireAdminRole, (req: AuthedRequest, res) => {
+  app.get('/api/admin/ledger/export', requirePermission('exportLedger'), (req: AuthedRequest, res) => {
     const db = getDb();
     const actor = req.authUser!;
     const safeCsvCell = (val: string) => {
@@ -1837,8 +1905,16 @@ async function startServer() {
   });
 
   app.all('/api/*', (_req, res) => {
-    res.status(404).json({ error: 'API endpoint not found.' });
+    res.status(404).json({
+      success: false,
+      message: 'API endpoint not found.',
+      error: 'API endpoint not found.',
+      code: 'NOT_FOUND',
+      errors: [],
+    });
   });
+
+  app.use(errorHandler);
 
   // ===========================================================================
   // 10. VITE DEV MIDDLEWARE / PRODUCTION STATIC SERVING

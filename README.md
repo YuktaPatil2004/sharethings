@@ -1,24 +1,41 @@
-<<<<<<< HEAD
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# ShareThings
 
-# Run and deploy your AI Studio app
+ShareThings is a Bengaluru pilot marketplace for borrowing and lending items in a local community.
 
-This contains everything you need to run your app locally.
+## Current implementation
 
-View your app in AI Studio: https://ai.studio/apps/39d891b5-f686-4b3f-9c47-258076883a3c
+- React 19, Vite, and TypeScript frontend in `src/`.
+- Express API in the root `server.ts`, currently backed by a local JSON store in `server/store.ts`.
+- `server/` contains an incomplete MongoDB/Mongoose migration scaffold. It is not yet wired into the running app.
+- Product requirements and target architecture are documented in `docs/`; see `docs/TODO.md` for migration status.
 
-## Run Locally
+## Requirements
 
-**Prerequisites:**  Node.js
+- Node.js 24+
+- npm
+- MongoDB is not required by the current JSON-backed runtime. It will be required once the documented migration is wired in.
 
+## Run locally
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
-=======
-# sharethings
->>>>>>> 94dac77656b582f45545918168b16c53c48047e5
+```sh
+npm install
+npm run dev
+```
+
+The app serves the frontend and API at `http://localhost:3000`. Runtime settings can be supplied through a local `.env` file; never commit real secrets.
+
+## Checks
+
+```sh
+npm run lint
+npm run build
+npm test
+```
+
+The test script is configured, but the test files have not been added yet; see `docs/TODO.md`.
+
+## API and architecture
+
+- Existing frontend API calls use `/api/*`; `/api/v1/*` aliases the same live handlers.
+- API contract and compatibility details are in `docs/API_CONTRACT.md`.
+- Backend target architecture and data model notes are in `docs/ARCHITECTURE.md` and `docs/DATABASE.md`.

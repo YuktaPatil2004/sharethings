@@ -1,13 +1,20 @@
-# CHANGELOG.md
+# Changelog
 
 ## [2026-12-04]
 ### Added
-- Created persistent AI context documentation under `/docs`.
-- Modular backend architecture under `server/` (`config`, `constants`, `models`, `repositories`, `services`, `controllers`, `routes`, `middlewares`, `validators`, `integrations`, `jobs`, `utils`).
-- MongoDB + Mongoose persistence with idempotent pilot seed and TTL-backed auth/rate-limit collections.
-- Dual `/api/v1` and `/api` routing, centralized error handling, security headers, input validation, fine-grained RBAC, and payment webhook/receipt endpoints.
-- Unit and integration test suite under `tests/`.
+- Applied Helmet security headers and a bounded, per-process API request limiter (120 requests per IP per minute) to the running Express server.
+- Added configurable `TRUST_PROXY` and native Node test coverage for rate limiting.
+- Extracted shared HTTP middleware into `server/app.ts` and wired the live entrypoint to it.
+- Added a `/api/v1/*` alias to the live `/api/*` handlers and covered the rewrite with an HTTP integration test.
+- Added centralized malformed-JSON and unexpected-error handling and standardized unknown API route responses.
+- Restricted checkout to payable rental states, scoped idempotency replays to the same payer/rental, and disabled simulated captures in production until a gateway is configured.
+- Enforced operation-specific staff RBAC, rejected inactive staff sessions, and validated case refunds against the remaining captured balance.
+- Verified the live server on port 3017: legacy and versioned health routes return 200, unknown API routes return the standardized 404, and malformed JSON returns standardized 400.
+- Switched `npm run dev` to Node 24 native TypeScript execution and removed the unused `tsx` dependency after confirming startup.
 
 ### Changed
-- Refactored monolithic `server.ts` into modular application bootstrap delegating to `server/app.ts` and `server/server.ts`.
-- Enforced strict rental state transitions on checkout, two-party pickup acknowledgement, participant checks on support cases, and refund bounds on dispute resolution.
+- Reconciled backend context, migration TODO, testing, deployment, and README with the current runtime: the modular Mongoose backend is a partial scaffold and the live API still uses the JSON store.
+- Replaced merge-conflicted README content with concise local development and implementation status.
+
+### Not yet implemented
+- MongoDB runtime cutover, full modular endpoint coverage, and automated tests remain tracked in `TODO.md`.

@@ -1,6 +1,8 @@
 # API_CONTRACT.md
 
-All endpoints are mounted at both `/api/v1/...` and `/api/...` (legacy frontend alias).
+# Target API Contract
+
+The running server mounts the legacy `/api/...` handlers and rewrites `/api/v1/...` requests to those same handlers. The versioned prefix is an alias, so response behavior remains identical across both paths. The contract below describes the intended API shapes; keep it aligned with actual handler behavior as modules are migrated.
 
 ## Error Response Format
 All error responses use:
@@ -53,7 +55,7 @@ All error responses use:
 - `POST /api/v1/rentals/:id/return` — Auth (borrower or lender) — Records return ack (moves to `returned` on first ack, `completed` + payout update when both ack).
 
 ## Payments (`/payments`)
-- `POST /api/v1/payments/checkout` — Auth (borrower on rental) — Body: `{ rentalId, idempotencyKey?, simulateOutcome? }` — Validates rental is `accepted`/`payment_pending`, processes idempotently, creates Payment + Payout, confirms rental → `200 { rental, payment }`.
+- `POST /api/v1/payments/checkout` — Auth (borrower on rental) — Body: `{ rentalId, idempotencyKey?, simulateOutcome? }` — Validates rental is `accepted`/`payment_pending`; successful idempotency replay is scoped to the same rental and payer. The current pilot simulator is disabled in production (`503`) until a real provider is configured.
 - `POST /api/v1/payments/webhook` — Provider webhook (signature verified) — Idempotent provider callback reconciliation by `providerReference` / `idempotencyKey`.
 - `GET /api/v1/payments/:id/receipt` — Auth (payer or privileged finance/admin) — Returns receipt details matching payment ledger.
 

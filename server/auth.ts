@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import type { User, UserRole } from './types.ts';
 import { getDb, saveDb, appendAudit } from './store.ts';
+import { hasAdminPermission, type AdminPermission } from './utils/permissions.ts';
 
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
@@ -295,8 +296,8 @@ export function requireAdminRole(req: AuthedRequest, res: Response, next: NextFu
   }
   const db = getDb();
   const user = db.users.find((u) => u.id === payload.sub);
-  const privilegedRoles: UserRole[] = ['admin', 'moderator', 'support', 'finance'];
-  if (!user || (!privilegedRoles.includes(user.role) && !payload.isAdminSession)) {
+  const privilegedRoles: UserRole[] = ['admin', 'moderator', 'support', 'finance', 'super_admin'];
+  if (!user || user.status !== 'active' || (!privilegedRoles.includes(user.role) && !payload.isAdminSession)) {
     res.status(403).json({ error: 'Access denied. Privileged operations role required.' });
     return;
   }
@@ -304,4 +305,20 @@ export function requireAdminRole(req: AuthedRequest, res: Response, next: NextFu
   req.authPayload = payload;
   req.rawToken = token;
   next();
+}
+
+export function requirePermission(permission: AdminPermission) {
+  return (req: AuthedRequest, res: Response, next: NextFunction): void => {
+    requireAdminRole(req, res, (error?: unknown) => {
+      if (error) {
+        next(error);
+        return;
+      }
+      if (!req.authUser || !hasAdminPermission(req.authUser.role, permission)) {
+        res.status(403).json({ error: 'Access denied. Insufficient role permissions.' });
+        return;
+      }
+      next();
+    });
+  };
 }
