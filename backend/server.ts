@@ -29,6 +29,7 @@ import { startBackgroundScheduler, runDueAndOverdueChecks } from './server/sched
 import type { Listing, PaymentRecord, Rental, User } from './server/types.ts';
 import { isCurrencyAmount, isRefundWithinBalance, isRentalReadyForCheckout, resolveExistingCheckout } from './server/utils/paymentRules.ts';
 import { hasAdminPermission } from './server/utils/permissions.ts';
+import { rootRouter } from './server/routes/root.routes.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -101,6 +102,7 @@ function sanitizeUserSelf(user: User) {
 async function startServer() {
   const app = configureApp(express());
   mountVersionedApiAlias(app);
+  app.use('/', rootRouter);
 
   // Boot DB & scheduler
   getDb();

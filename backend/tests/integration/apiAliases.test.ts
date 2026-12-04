@@ -4,6 +4,31 @@ import express from 'express';
 import { once } from 'node:events';
 import { configureApp, mountVersionedApiAlias } from '../../server/app.ts';
 import { errorHandler } from '../../server/middlewares/errorHandler.ts';
+import { rootRouter } from '../../server/routes/root.routes.ts';
+
+test('service root returns API landing information', async () => {
+  const app = configureApp(express());
+  app.use('/', rootRouter);
+
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      name: 'ShareThings API',
+      status: 'ok',
+      health: '/api/health',
+      api: ['/api', '/api/v1'],
+    });
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});
 
 test('versioned API alias reaches the existing unversioned route', async () => {
   const app = configureApp(express());
