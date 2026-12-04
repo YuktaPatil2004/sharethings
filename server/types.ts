@@ -1,4 +1,4 @@
-export type UserRole = 'member' | 'moderator' | 'support' | 'finance' | 'admin';
+export type UserRole = 'member' | 'moderator' | 'support' | 'finance' | 'admin' | 'super_admin';
 export type UserStatus = 'active' | 'suspended' | 'deactivated';
 
 export interface NotificationPreferences {
@@ -203,6 +203,7 @@ export interface AuditEvent {
 }
 
 export interface PlatformConfig {
+  key?: string;
   city: string;
   currency: string;
   commissionRate: number;
