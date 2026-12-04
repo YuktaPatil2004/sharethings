@@ -1,7 +1,8 @@
 # PROJECT MEMORY
 
 ## Current State
-- ShareThings runs from root `server.ts`; the live API still stores product state in `server/store.ts` JSON.
+- ShareThings has a combined root app and a self-contained API package at `backend/` for deployments that set Root Directory to `backend`.
+- Both active API entrypoints currently persist product state using a JSON file; the `backend/` copy writes under its configured `DATA_DIR`.
 - The `server/` Mongoose implementation is partial and is not yet the runtime data source.
 - Current module: live HTTP bootstrap and security middleware. MongoDB migration is the next major phase.
 
@@ -34,6 +35,7 @@
 - Rate limiting is process-local; shared storage is required for multi-instance deployment.
 - Legacy API handlers still have some endpoint-specific errors and the JSON store; full MongoDB runtime cutover is outstanding.
 - Production checkout is intentionally disabled until a real payment provider and credentials are configured.
+- The standalone `backend/` service has its own package/lockfile, Node 24 entrypoint, copied API modules, CORS config, health route, and tests. Its MongoDB scaffold is still not wired to API handlers.
 - MongoDB model/repository modules still are not connected to the legacy API runtime.
 - Port 3000 was already occupied by an older app process during verification; this checkout was started and checked on port 3017, then stopped.
 - Vite prints a non-fatal `__dirname` native-config warning; WebSocket port 24678 is also occupied by another process, but the HTTP API starts and responds.

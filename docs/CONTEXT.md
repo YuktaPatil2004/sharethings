@@ -25,7 +25,7 @@
 - **Authentication strategy:** Stateless HMAC-SHA256 signed Bearer tokens (12h TTL) with database-backed token revocation (`jti`), scrypt password hashing, 6-digit OTP identifier verification, and password recovery tokens. Admin Console supports passcode bootstrap/login plus role-based staff sessions.
 - **Authorization strategy:** Server-side RBAC (`member`, `moderator`, `support`, `finance`, `admin`, `super_admin`) combined with resource ownership and participant checks (`ownerId`, `borrowerId`, `lenderId`, `recipientId`, `reporterId`).
 - **Important integrations:** Payment gateway adapter (simulated/pluggable provider), Email/SMS/OTP provider adapter (pluggable with preview codes in non-production), Object/Image URL validation, Optional Maps/Geocoding fallback via locality text.
-- **Current implementation status:** The running API remains in root `server.ts` and persists to the JSON store in `server/store.ts`. `server/` contains a partial, currently unwired Mongoose migration scaffold (auth/user plus models and repositories). MongoDB runtime wiring, remaining product modules, and automated tests are incomplete.
+- **Current implementation status:** The combined local app runs from root `server.ts`; a self-contained API package now also exists in `backend/` for Render Root Directory deployments. Both active APIs use the JSON store. `server/` contains a partial, unwired Mongoose scaffold; MongoDB runtime wiring and production gateway integration remain incomplete.
 - **Current development phase:** Phase 1 — staged migration to the documented MongoDB modular monolith. Migrate one API module at a time while retaining frontend compatibility.
 - **Important constraints:**
   - Single-city pilot default (`Bengaluru Pilot Area`, currency `INR`).

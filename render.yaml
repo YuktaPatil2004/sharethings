@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sharethings-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ENABLE_DEMO_AUTH
+        value: "false"
+      - key: SESSION_SECRET
+        generateValue: true

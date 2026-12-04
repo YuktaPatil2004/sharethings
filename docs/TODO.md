@@ -11,6 +11,13 @@
 - [x] Restrict payment checkout by rental state and isolate idempotency replay by payer/rental.
 - [x] Disable the simulated payment capture in production until a real provider is configured.
 
+## Standalone Render API package
+- [x] Add a self-contained `backend/` root with its own package manifest/lockfile and API-only Node entrypoint.
+- [x] Include CORS configuration, environment example, health route, and backend-local test/typecheck scripts.
+- [x] Add a Render Blueprint with `rootDir: backend` and generated production `SESSION_SECRET`.
+- [ ] Configure the Render service to use Root Directory `backend`, build `npm ci && npm run build`, start `npm start`.
+- [ ] Attach persistent storage and set `DATA_DIR`, or finish MongoDB migration before production use.
+
 ## Backend migration to the documented MongoDB architecture
 - [ ] Add a modular Express app/bootstrap and connect it to `server.ts`.
 - [ ] Wire environment config, MongoDB connection, indexes, seed/migration, health reporting, logging, and graceful shutdown.

@@ -2,6 +2,9 @@
 
 ## [2026-12-04]
 ### Added
+- Added a standalone `backend/` API package for service deployments configured with Root Directory `backend`, including independent scripts, dependency lockfile, CORS support, and backend-local tests.
+- Added Render Blueprint configuration for the backend root and generated session secret.
+
 - Applied Helmet security headers and a bounded, per-process API request limiter (120 requests per IP per minute) to the running Express server.
 - Added configurable `TRUST_PROXY` and native Node test coverage for rate limiting.
 - Extracted shared HTTP middleware into `server/app.ts` and wired the live entrypoint to it.

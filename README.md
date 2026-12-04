@@ -1,41 +1,52 @@
 # ShareThings
 
-ShareThings is a Bengaluru pilot marketplace for borrowing and lending items in a local community.
+ShareThings is a community marketplace for borrowing and lending items.
 
-## Current implementation
+## Project layout
 
-- React 19, Vite, and TypeScript frontend in `src/`.
-- Express API in the root `server.ts`, currently backed by a local JSON store in `server/store.ts`.
-- `server/` contains an incomplete MongoDB/Mongoose migration scaffold. It is not yet wired into the running app.
-- Product requirements and target architecture are documented in `docs/`; see `docs/TODO.md` for migration status.
+- `src/`: React/Vite frontend.
+- Root `server.ts`: combined frontend and legacy JSON-backed API for local development.
+- `backend/`: standalone API package, suitable for Render with Root Directory set to `backend`.
+- `docs/`: requirements, architecture, API contract, and migration status.
 
-## Requirements
+## Run the combined app
 
-- Node.js 24+
-- npm
-- MongoDB is not required by the current JSON-backed runtime. It will be required once the documented migration is wired in.
-
-## Run locally
+Requires Node.js 24+ and npm.
 
 ```sh
 npm install
 npm run dev
 ```
 
-The app serves the frontend and API at `http://localhost:3000`. Runtime settings can be supplied through a local `.env` file; never commit real secrets.
+## Run the API package independently
+
+```sh
+cd backend
+npm ci
+npm run dev
+```
+
+The API serves `/api/*` and `/api/v1/*`, with `/api/health` as its health endpoint. Configure `CORS_ORIGINS` if the frontend is hosted separately.
+
+## Render setup
+
+- Root Directory: `backend`
+- Build Command: `npm ci && npm run build`
+- Start Command: `npm start`
+- [`render.yaml`](render.yaml) configures these commands and generates `SESSION_SECRET` for Blueprint-managed services.
+
+See [backend/README.md](backend/README.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Checks
 
 ```sh
 npm run lint
-npm run build
 npm test
+npm run build
 ```
 
-The test script is configured, but the test files have not been added yet; see `docs/TODO.md`.
+The standalone backend has the same checks from within `backend/`.
 
-## API and architecture
+## Persistence status
 
-- Existing frontend API calls use `/api/*`; `/api/v1/*` aliases the same live handlers.
-- API contract and compatibility details are in `docs/API_CONTRACT.md`.
-- Backend target architecture and data model notes are in `docs/ARCHITECTURE.md` and `docs/DATABASE.md`.
+The active API handlers still use JSON file persistence. The MongoDB models and repositories are not yet wired into the running API, so deploy with persistent storage until that migration is completed.

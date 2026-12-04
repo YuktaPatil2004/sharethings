@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import type { DatabaseState, PublicUserSummary, User } from './types.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.resolve(process.cwd(), 'data'));
 const DB_PATH = path.resolve(DATA_DIR, 'sharethings-db.json');
 
 function hashSeedPassword(plain: string): string {

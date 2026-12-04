@@ -1,15 +1,20 @@
 # Deployment
 
 ## Render service root
-- Leave the Render **Root Directory** blank so the service runs from the repository root. This repository has no `backend/` directory; `package.json`, `server.ts`, `src/`, and `vite.config.ts` are at the root.
-- If using a Render Blueprint, omit `rootDir` (or set it to `.`) and use `npm ci && npm run build` for the build command and `npm start` for the start command.
-- Setting the root to `backend` excludes the files this app needs and causes Render's “Root directory `backend` does not exist” failure.
+- `backend/` is now a self-contained API package; set Render **Root Directory** to `backend`.
+- Use `npm ci && npm run build` for the build command, `npm start` for the start command, and `/api/health` for the health check.
+- The root [`render.yaml`](../render.yaml) sets `rootDir: backend` and asks Render to generate `SESSION_SECRET` for Blueprint-managed services.
+- For an existing manually configured service, add `SESSION_SECRET` in Render's Environment settings as a stable random value of at least 32 characters, then redeploy. Generate one locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`; never put the value in Git.
 
-## Current runtime
+## Combined local runtime
 - Node.js 24+, npm, and the variables listed in the root `.env.example`.
-- `npm run dev` starts the Express API in `server.ts` with Vite middleware.
+- Root `npm run dev` starts the combined Express API and Vite frontend in `server.ts`.
 - `npm run build` builds the frontend. The production branch in `server.ts` serves `dist/`.
-- The current store is a local JSON file under `data/`; it is suitable only for the existing pilot prototype and is not a production database.
+
+## Standalone backend runtime
+- Run `npm ci`, `npm run build`, and `npm start` from `backend/`.
+- Set `NODE_ENV=production`, a stable `SESSION_SECRET` of at least 32 characters, `ENABLE_DEMO_AUTH=false`, and `CORS_ORIGINS` when the frontend uses a different origin.
+- The API currently persists to a JSON file under `backend/data/`. Attach a persistent disk and set `DATA_DIR` to its mount path (for example `/var/data`) to retain data across deployments. This remains single-instance persistence; MongoDB migration is still required for horizontal scaling.
 
 ## Planned MongoDB runtime
 The MongoDB environment settings and connection helpers in `server/config/` belong to the migration scaffold and are not consumed by the running app yet. Do not treat the Mongo health check, migrations, graceful shutdown, or production database setup as implemented until bootstrap is wired and verified.
