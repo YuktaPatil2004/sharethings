@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { apiRequest, getAdminToken } from '../lib/api';
+import { apiRequest, apiUrl, getAdminToken } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatINR, formatINRWhole } from '../lib/format';
 import type { AuditEventItem, CategoryItem, ListingItem, PaymentRecordItem, SupportCaseItem } from '../types';
@@ -180,7 +180,7 @@ export function AdminConsolePage() {
 
   const handleExportCsv = async () => {
     const token = getAdminToken();
-    const res = await fetch('/api/admin/ledger/export', {
+    const res = await fetch(apiUrl('/api/admin/ledger/export'), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) return;

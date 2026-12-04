@@ -13,6 +13,8 @@ npm run dev
 
 The API listens on Render's `PORT` (local default `3000`), binds to `0.0.0.0`, and exposes `/api/*` and `/api/v1/*` routes. The service root `/` returns a small JSON status response. Configure `CORS_ORIGINS` with the exact frontend origin when the frontend is hosted separately.
 
+When the frontend and API are deployed as separate Render services, add `VITE_API_BASE_URL` to the frontend service and set it to the backend's origin (for example `https://your-api.onrender.com`, without `/api`). Add the frontend's exact origin to the backend's comma-separated `CORS_ORIGINS`. Since Vite embeds `VITE_*` values at build time, redeploy the frontend after changing it.
+
 ## Deploying on Render
 
 - Root Directory: `backend`
