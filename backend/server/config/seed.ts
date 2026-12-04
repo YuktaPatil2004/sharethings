@@ -680,7 +680,8 @@ export async function ensureSeededDatabase(): Promise<void> {
   }
 
   let seed: DatabaseState | null = null;
-  const legacyPath = path.resolve(process.cwd(), 'data', 'sharethings-db.json');
+  const legacyDataDir = process.env.DATA_DIR?.trim() || path.resolve(process.cwd(), 'data');
+  const legacyPath = path.resolve(legacyDataDir, 'sharethings-db.json');
   if (fs.existsSync(legacyPath)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(legacyPath, 'utf8')) as DatabaseState;

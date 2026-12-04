@@ -7,6 +7,7 @@ export interface EnvConfig {
   isTest: boolean;
   appUrl: string;
   mongodbUri: string;
+  mongodbUriConfigured: boolean;
   sessionSecret: string;
   paymentWebhookSecret: string;
   resendApiKey: string;
@@ -30,8 +31,9 @@ export function loadEnv(): EnvConfig {
   }
 
   const paymentWebhookSecret = (process.env.PAYMENT_WEBHOOK_SECRET || '').trim();
+  const configuredMongoUri = (process.env.MONGODB_URI || '').trim();
   const mongodbUri =
-    (process.env.MONGODB_URI || '').trim() ||
+    configuredMongoUri ||
     (isTest ? 'mongodb://127.0.0.1:27017/sharethings_test' : 'mongodb://127.0.0.1:27017/sharethings');
 
   const enableDemoRaw = (process.env.ENABLE_DEMO_AUTH || '').trim().toLowerCase();
@@ -49,6 +51,7 @@ export function loadEnv(): EnvConfig {
     isTest,
     appUrl: (process.env.APP_URL || 'http://localhost:3000').trim(),
     mongodbUri,
+    mongodbUriConfigured: Boolean(configuredMongoUri),
     sessionSecret: sessionSecret || fallbackSessionSecret,
     paymentWebhookSecret: paymentWebhookSecret || fallbackWebhookSecret,
     resendApiKey: (process.env.RESEND_API_KEY || '').trim(),

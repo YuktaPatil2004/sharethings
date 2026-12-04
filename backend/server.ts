@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { configureApp, mountVersionedApiAlias } from './server/app.ts';
 import { errorHandler } from './server/middlewares/errorHandler.ts';
 import { env } from './server/config/env.ts';
-import { getDb, saveDb, toPublicUser, appendAudit } from './server/store.ts';
+import { getDb, saveDb, toPublicUser, appendAudit, initializeMongoStore, flushDbWrites } from './server/store.ts';
 import {
   hashPassword,
   verifyPassword,
@@ -32,6 +32,9 @@ import { isCurrencyAmount, isRefundWithinBalance, isRentalReadyForCheckout, reso
 import { hasAdminPermission } from './server/utils/permissions.ts';
 import { rootRouter } from './server/routes/root.routes.ts';
 import { assertEmailDeliveryConfigured, sendEmail } from './server/integrations/emailProvider.ts';
+import { connectDatabase, disconnectDatabase, getDatabaseStatus } from './server/config/database.ts';
+import { ensureSeededDatabase } from './server/config/seed.ts';
+import { logger } from './server/config/logger.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -112,17 +115,32 @@ async function startServer() {
   mountVersionedApiAlias(app);
   app.use('/', rootRouter);
 
-  // Boot DB & scheduler
-  getDb();
-  startBackgroundScheduler();
+  // Production requires MongoDB. Local development may continue using the JSON store
+  // when MONGODB_URI is not configured.
+  if (env.isProduction && !env.mongodbUriConfigured) {
+    throw new Error('MONGODB_URI must be configured in production.');
+  }
+  if (env.mongodbUriConfigured) {
+    await connectDatabase();
+    await ensureSeededDatabase();
+    await initializeMongoStore();
+    logger.info('Application data loaded from MongoDB');
+  } else {
+    getDb();
+    logger.warn('MONGODB_URI is not set; using the local JSON store.');
+  }
+  const schedulerTimer = startBackgroundScheduler();
 
   // ===========================================================================
   // 1. HEALTH & PLATFORM PUBLIC CONFIG
   // ===========================================================================
   app.get('/api/health', (_req, res) => {
     const db = getDb();
-    res.json({
-      status: 'ok',
+    const mongoConnected = !env.mongodbUriConfigured || getDatabaseStatus() === 'connected';
+    res.status(mongoConnected ? 200 : 503).json({
+      status: mongoConnected ? 'ok' : 'unavailable',
+      persistence: env.mongodbUriConfigured ? 'mongodb' : 'json',
+      database: env.mongodbUriConfigured ? getDatabaseStatus() : 'not-configured',
       city: db.config.city,
       currency: db.config.currency,
       commissionRate: db.config.commissionRate,
@@ -1938,9 +1956,34 @@ async function startServer() {
 
   app.use(errorHandler);
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`ShareThings API listening on http://0.0.0.0:${PORT}`);
   });
+
+  const shutdown = (signal: string) => {
+    logger.info('Shutting down API server', { signal });
+    clearInterval(schedulerTimer);
+    httpServer.close(() => {
+      void (async () => {
+        try {
+          await flushDbWrites();
+          if (env.mongodbUriConfigured) await disconnectDatabase();
+        } catch (error) {
+          logger.error('Could not flush application data during shutdown', {
+            errorMessage: error instanceof Error ? error.message : String(error),
+          });
+          process.exitCode = 1;
+        }
+      })();
+    });
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
 }
 
-startServer();
+startServer().catch((error: unknown) => {
+  logger.error('API server failed to start', {
+    errorMessage: error instanceof Error ? error.message : String(error),
+  });
+  process.exitCode = 1;
+});

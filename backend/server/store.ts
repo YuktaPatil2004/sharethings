@@ -2,6 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type { DatabaseState, PublicUserSummary, User } from './types.ts';
+import { logger } from './config/logger.ts';
+import { PlatformConfigModel } from './models/PlatformConfig.model.ts';
+import { UserModel } from './models/User.model.ts';
+import { CategoryModel } from './models/Category.model.ts';
+import { ListingModel } from './models/Listing.model.ts';
+import { RentalModel } from './models/Rental.model.ts';
+import { PaymentModel } from './models/Payment.model.ts';
+import { PayoutModel } from './models/Payout.model.ts';
+import { ReviewModel } from './models/Review.model.ts';
+import { NotificationModel } from './models/Notification.model.ts';
+import { SupportCaseModel } from './models/SupportCase.model.ts';
+import { AuditEventModel } from './models/AuditEvent.model.ts';
 
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.resolve(process.cwd(), 'data'));
 const DB_PATH = path.resolve(DATA_DIR, 'sharethings-db.json');
@@ -672,8 +684,94 @@ function createInitialState(): DatabaseState {
 }
 
 let cachedDb: DatabaseState | null = null;
+let mongoPersistenceEnabled = false;
+let persistenceQueue: Promise<void> = Promise.resolve();
+let persistenceFailure: unknown = null;
+
+function withoutMongoFields<T>(record: Record<string, unknown>): T {
+  const { _id: _mongoId, __v: _version, ...data } = record;
+  return data as T;
+}
+
+export async function initializeMongoStore(): Promise<void> {
+  const configRecord = await PlatformConfigModel.collection.findOne({ key: 'default' });
+  if (!configRecord) {
+    throw new Error('MongoDB application data has not been initialized.');
+  }
+
+  const loadRecords = async <T>(model: { collection: { find: (filter: object) => { toArray: () => Promise<Record<string, unknown>[]> } } }): Promise<T[]> => {
+    const records = await model.collection.find({}).toArray();
+    return records.map((record) => withoutMongoFields<T>(record));
+  };
+
+  cachedDb = {
+    config: withoutMongoFields(configRecord) as DatabaseState['config'],
+    users: await loadRecords<User>(UserModel),
+    categories: await loadRecords<DatabaseState['categories'][number]>(CategoryModel),
+    listings: await loadRecords<DatabaseState['listings'][number]>(ListingModel),
+    rentals: await loadRecords<DatabaseState['rentals'][number]>(RentalModel),
+    payments: await loadRecords<DatabaseState['payments'][number]>(PaymentModel),
+    payouts: await loadRecords<DatabaseState['payouts'][number]>(PayoutModel),
+    reviews: await loadRecords<DatabaseState['reviews'][number]>(ReviewModel),
+    notifications: await loadRecords<DatabaseState['notifications'][number]>(NotificationModel),
+    cases: await loadRecords<DatabaseState['cases'][number]>(SupportCaseModel),
+    auditLog: await loadRecords<DatabaseState['auditLog'][number]>(AuditEventModel),
+  };
+  mongoPersistenceEnabled = true;
+}
+
+async function syncRecords(model: { collection: any }, records: Array<{ id: string }>): Promise<void> {
+  const collection = model.collection;
+  if (records.length > 0) {
+    await collection.bulkWrite(
+      records.map((record) => ({
+        updateOne: {
+          filter: { id: record.id },
+          update: { $set: record },
+          upsert: true,
+        },
+      })),
+      { ordered: false }
+    );
+    await collection.deleteMany({ id: { $nin: records.map((record) => record.id) } });
+  } else {
+    await collection.deleteMany({});
+  }
+}
+
+async function persistMongoSnapshot(snapshot: DatabaseState): Promise<void> {
+  await PlatformConfigModel.updateOne(
+    { key: 'default' },
+    { $set: { ...snapshot.config, key: 'default' } },
+    { upsert: true }
+  );
+  await Promise.all([
+    syncRecords(UserModel, snapshot.users),
+    syncRecords(CategoryModel, snapshot.categories),
+    syncRecords(ListingModel, snapshot.listings),
+    syncRecords(RentalModel, snapshot.rentals),
+    syncRecords(PaymentModel, snapshot.payments),
+    syncRecords(PayoutModel, snapshot.payouts),
+    syncRecords(ReviewModel, snapshot.reviews),
+    syncRecords(NotificationModel, snapshot.notifications),
+    syncRecords(SupportCaseModel, snapshot.cases),
+    syncRecords(AuditEventModel, snapshot.auditLog),
+  ]);
+}
+
+export async function flushDbWrites(): Promise<void> {
+  await persistenceQueue;
+  if (persistenceFailure) {
+    const failure = persistenceFailure;
+    persistenceFailure = null;
+    throw failure;
+  }
+}
 
 export function getDb(): DatabaseState {
+  if (mongoPersistenceEnabled && !cachedDb) {
+    throw new Error('MongoDB state has not been loaded.');
+  }
   if (cachedDb) return cachedDb;
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -702,6 +800,19 @@ export function getDb(): DatabaseState {
 
 export function saveDb(): void {
   if (!cachedDb) return;
+  if (mongoPersistenceEnabled) {
+    const snapshot = structuredClone(cachedDb);
+    persistenceQueue = persistenceQueue.then(async () => {
+      await persistMongoSnapshot(snapshot);
+      persistenceFailure = null;
+    }).catch((error: unknown) => {
+      persistenceFailure = error;
+      logger.error('Could not persist application data to MongoDB', {
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+    });
+    return;
+  }
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
